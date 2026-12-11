@@ -10,14 +10,23 @@ SR = 16_000
 
 
 def load(split: str, max_rows: int | None = None, max_seconds: float = 30.0):
-    from datasets import Audio, load_dataset
+    from itertools import islice
 
-    ds = load_dataset(NAME, split=split)
-    ds = ds.cast_column("audio", Audio(sampling_rate=SR))
-    ds = ds.filter(lambda x: x["text"] and len(x["audio"]["array"]) / SR <= max_seconds)
-    if max_rows:
-        ds = ds.shuffle(seed=42).select(range(min(max_rows, len(ds))))
-    return ds
+    from datasets import Audio, Dataset, load_dataset
+
+    def eligible(row):
+        return bool(row["text"]) and len(row["audio"]["array"]) / SR <= max_seconds
+
+    audio = Audio(sampling_rate=SR)
+    ds = load_dataset(NAME, split=split, streaming=max_rows is not None).cast_column("audio", audio)
+    if max_rows is None:
+        return ds.filter(eligible)
+    # A bounded shuffle makes small runs reproducible without downloading the full corpus.
+    ds = ds.shuffle(seed=42, buffer_size=128)
+    rows = list(islice(filter(eligible, ds), max_rows))
+    if not rows:
+        raise ValueError(f"No eligible examples found in EdAcc {split}")
+    return Dataset.from_list(rows, features=ds.features)
 
 
 def accent_groups(accents, min_count: int = 30) -> dict:

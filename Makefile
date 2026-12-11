@@ -8,7 +8,7 @@ train:
 eval:
 	python -m src.evaluate
 quick:  # small CPU-friendly run to check everything works end to end
-	python -m src.train --model openai/whisper-tiny --steps 50 --max-rows 300 --out models/whisper-tiny-edacc
-	python -m src.evaluate --base openai/whisper-tiny --tuned models/whisper-tiny-edacc --max-rows 200
+	python -m src.train --model openai/whisper-tiny --steps 10 --max-rows 40 --batch-size 2 --out models/whisper-tiny-edacc
+	python -m src.evaluate --base openai/whisper-tiny --tuned models/whisper-tiny-edacc --max-rows 80
 test:
 	python -m pytest -q

@@ -33,7 +33,9 @@ def main():
     p.add_argument("--out", default="models/whisper-edacc")
     p.add_argument("--steps", type=int, default=2000)
     p.add_argument("--max-rows", type=int, default=None)
+    p.add_argument("--batch-size", type=int, default=16)
     a = p.parse_args()
+    checkpoint_steps = min(500, a.steps)
 
     proc = WhisperProcessor.from_pretrained(a.model, language="english", task="transcribe")
     model = WhisperForConditionalGeneration.from_pretrained(a.model)
@@ -50,10 +52,10 @@ def main():
     ds = ds.map(prep, remove_columns=ds.column_names)
     split = ds.train_test_split(test_size=0.05, seed=42)
     args = Seq2SeqTrainingArguments(
-        output_dir=a.out, per_device_train_batch_size=16, gradient_accumulation_steps=1,
-        learning_rate=1e-5, warmup_steps=200, max_steps=a.steps, fp16=torch.cuda.is_available(),
-        eval_strategy="steps", eval_steps=500, save_steps=500, logging_steps=50,
-        per_device_eval_batch_size=8, predict_with_generate=False, save_total_limit=2,
+        output_dir=a.out, per_device_train_batch_size=a.batch_size, gradient_accumulation_steps=1,
+        learning_rate=1e-5, warmup_steps=min(200, a.steps // 10), max_steps=a.steps, fp16=torch.cuda.is_available(),
+        eval_strategy="steps", eval_steps=checkpoint_steps, save_steps=checkpoint_steps, logging_steps=50,
+        per_device_eval_batch_size=min(8, a.batch_size), predict_with_generate=False, save_total_limit=2,
         load_best_model_at_end=True, metric_for_best_model="eval_loss", report_to=[],
     )
     tr = Seq2SeqTrainer(model=model, args=args, train_dataset=split["train"], eval_dataset=split["test"],

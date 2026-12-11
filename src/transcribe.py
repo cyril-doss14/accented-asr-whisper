@@ -9,8 +9,9 @@ def transcribe(ds, model_dir: str, batch_size: int = 16) -> list[str]:
     out = []
     for i in range(0, len(ds), batch_size):
         b = ds[i:i + batch_size]
-        feats = proc([a["array"] for a in b["audio"]], sampling_rate=16_000, return_tensors="pt").input_features.to(dev)
+        inputs = proc([a["array"] for a in b["audio"]], sampling_rate=16_000,
+                      return_attention_mask=True, return_tensors="pt").to(dev)
         with torch.no_grad():
-            ids = model.generate(feats, language="en", task="transcribe", max_new_tokens=225)
+            ids = model.generate(**inputs, language="en", task="transcribe", max_new_tokens=225)
         out += proc.batch_decode(ids, skip_special_tokens=True)
     return out

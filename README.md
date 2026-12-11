@@ -26,7 +26,18 @@ make test
 ## Results
 
 <!-- RESULTS:START -->
-_Run `make eval` after training to fill this section with your numbers._
+### Results
+
+EdAcc test set, 80 segments. Overall WER: base **64.3%**, fine-tuned **59.9%**.
+
+| accent         |   segments |   wer_base |   wer_tuned |   change |
+|:---------------|-----------:|-----------:|------------:|---------:|
+| Kenyan English |         74 |      0.693 |       0.645 |   -0.048 |
+| Other          |          6 |      0.116 |       0.116 |    0.000 |
+
+![WER by accent](results/wer_by_accent.png)
+
+Bounded smoke benchmark, not a full EdAcc evaluation. Whisper Tiny was fine-tuned for 10 steps using 40 streamed validation segments (38 train, 2 internal validation) and compared with the base model on the same 80 held-out test segments. The sample contained 74 Kenyan English segments, so the aggregate WER should not be generalised across accents. Three unit tests passed. Run `make quick` to reproduce the configuration.
 <!-- RESULTS:END -->
 
 ## What WER means here
