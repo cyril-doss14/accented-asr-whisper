@@ -40,7 +40,7 @@ def main():
         t["change"] = t.wer_tuned - t.wer_base
     t.to_csv(OUT / "wer_by_accent.csv", index=False)
     overall = {"base": wer(df.text, df.base), "tuned": wer(df.text, df.tuned) if have_tuned else None}
-    (OUT / "metrics.json").write_text(json.dumps({"segments": len(df), "overall_wer": overall}, indent=2))
+    (OUT / "metrics.json").write_text(json.dumps({"segments": len(df), "overall_wer": overall, "is_quick": a.max_rows is not None}, indent=2))
 
     ax = t.set_index("accent")[[c for c in ["wer_base", "wer_tuned"] if c in t]].plot.barh(figsize=(8, max(4, len(t) * 0.35)))
     ax.set_xlabel("Word error rate")

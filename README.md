@@ -1,33 +1,36 @@
-# Accented speech recognition: fine-tuning Whisper
+# Whisper Evaluation on EdAcc
 
-How well does Whisper understand English across accents, and does a short fine-tune on accented conversational speech close the gap? This project measures **word error rate (WER) by accent** before and after fine-tuning.
+An ASR experiment that compares a base Whisper model with an EdAcc fine-tune on held-out speech.
+
+## Key results
+
+<!-- KEY:START -->
+| Metric | Value |
+|---|---:|
+| Quick-run test clips | 80 |
+| Base WER | 64.3% |
+| Fine-tuned WER | 59.9% |
+<!-- KEY:END -->
+
+![Word error rate by accent](results/wer_by_accent.png)
+
+[![GitHub Actions](https://github.com/cyril-doss14/accented-asr-whisper/actions/workflows/ci.yml/badge.svg)](https://github.com/cyril-doss14/accented-asr-whisper/actions/workflows/ci.yml) ![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB) [![MIT licence](https://img.shields.io/badge/Licence-MIT-28704A)](LICENSE)
+
+## Problem
+
+Measure transcription errors by accent and keep a base-model comparison.
 
 ## Data
 
-[EdAcc](https://huggingface.co/datasets/edinburghcstr/edacc), the Edinburgh International Accents of English Corpus: conversational English recorded over video calls, from speakers with about 40 self-reported accents (Scottish, Nigerian, Indian, Jamaican, Kenyan and more), each segment labelled with accent and first language. It's free on Hugging Face and downloads on first run.
+[EdAcc](https://huggingface.co/datasets/edinburghcstr/edacc) provides conversational English, reference transcripts and self-reported accents.
 
-- **Fine-tune** on the validation split (5% held out for early stopping).
-- **Report** on the test split, so the numbers are never from data the model saw.
-- Accents with fewer than 30 test segments are grouped as "Other".
+## Approach
 
-## Run it
-
-A GPU is strongly recommended for training: a free Google Colab T4 trains `whisper-small` in about an hour. In Colab: clone the repo, `pip install -r requirements.txt`, then run the steps below.
-
-```bash
-make setup
-make quick      # tiny model, small sample: checks the whole pipeline in minutes (CPU OK)
-make baseline   # WER by accent for whisper-small out of the box
-make train      # fine-tune whisper-small on EdAcc validation (GPU)
-make eval       # base vs fine-tuned, writes results/ and updates this README
-make test
-```
+Fine-tune on the validation split and evaluate on the test split. Report word error rate (WER) overall and by accent.
 
 ## Results
 
 <!-- RESULTS:START -->
-### Results
-
 EdAcc test set, 80 segments. Overall WER: base **64.3%**, fine-tuned **59.9%**.
 
 | accent         |   segments |   wer_base |   wer_tuned |   change |
@@ -35,11 +38,30 @@ EdAcc test set, 80 segments. Overall WER: base **64.3%**, fine-tuned **59.9%**.
 | Kenyan English |         74 |      0.693 |       0.645 |   -0.048 |
 | Other          |          6 |      0.116 |       0.116 |    0.000 |
 
-![WER by accent](results/wer_by_accent.png)
 
-Bounded smoke benchmark, not a full EdAcc evaluation. Whisper Tiny was fine-tuned for 10 steps using 40 streamed validation segments (38 train, 2 internal validation) and compared with the base model on the same 80 held-out test segments. The sample contained 74 Kenyan English segments, so the aggregate WER should not be generalised across accents. Three unit tests passed. Run `make quick` to reproduce the configuration.
+Bounded quick run. Full Colab results are pending. Whisper Tiny was fine-tuned for 10 steps using 40 streamed validation segments (38 train, 2 internal validation) and compared with the base model on the same 80 held-out test segments. The sample contained 74 Kenyan English segments, so the aggregate WER should not be generalised across accents. Three unit tests passed. Run `make quick` to reproduce the configuration.
 <!-- RESULTS:END -->
 
-## What WER means here
+## What I'd do next
 
-WER = (substitutions + deletions + insertions) / words in the reference, after lower-casing and removing punctuation and annotation tags like `<laugh>`. Lower is better. Conversational speech is hard, so expect much higher WER here than on read speech such as LibriSpeech.
+Run the full evaluation on a T4 and check coverage by accent and by speaker.
+
+## How to run
+
+For the full comparison, open [the T4 Colab notebook](notebooks/colab_train_eval.ipynb). It runs baseline, training and evaluation and provides an optional publishing cell. The Results section records the scope of the published evaluation.
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+make setup
+make run
+make test
+```
+
+Metrics and charts go to `results/`. Runs update the results in this README.
+
+## What I learned
+
+- I keep the test split separate from training.
+- I check who is represented before reading an aggregate WER.
+- I keep the base model result so a fine-tuned model has a fair comparison.
