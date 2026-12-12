@@ -48,7 +48,7 @@ Run the full evaluation on a T4 and check coverage by accent and by speaker.
 
 ## How to run
 
-For the full comparison, open [the T4 Colab notebook](notebooks/colab_train_eval.ipynb). It runs baseline, training and evaluation and provides an optional publishing cell. The Results section records the scope of the published evaluation.
+For the full comparison, open [the T4 Colab notebook](notebooks/colab_train_eval.ipynb). It runs baseline, training and evaluation and provides an optional publishing cell. The Results section records the scope of the published evaluation. See the [aggregate results by accent](results/wer_by_accent.csv).
 
 ```bash
 python3.11 -m venv .venv
